@@ -749,6 +749,24 @@ radiusLabel := widget.NewLabel("Radius: 6")
 radiusSlider.OnChanged = func(v float64) {
 currentRadius = int(v)
 radiusLabel.SetText(fmt.Sprintf("Radius: %d", currentRadius))
+lines := strings.Split(editor.Text, "\n")
+found := false
+for i, line := range lines {
+if strings.HasPrefix(strings.TrimSpace(line), "META_RADIUS:") {
+lines[i] = fmt.Sprintf("META_RADIUS: %d", currentRadius)
+found = true
+break
+}
+}
+if !found {
+lines = append([]string{fmt.Sprintf("META_RADIUS: %d", currentRadius)}, lines...)
+}
+newText := strings.Join(lines, "\n")
+isUserTyping = false
+editor.SetText(newText)
+isUserTyping = true
+parseSource(newText)
+if raster != nil { raster.Refresh() }
 }
 drawFunc := func(w, h int) image.Image {
 mu.Lock()
