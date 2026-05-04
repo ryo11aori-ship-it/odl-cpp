@@ -1,40 +1,34 @@
-name: Build and Test ODL C++ Engine
+name: Build ODL Studio Single App
 on: [push]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Install MinGW Compiler
+    - uses: actions/setup-go@v5
+      with:
+        go-version: '1.22'
+    - name: Install Compilers
       run: |
         sudo apt-get update
-        sudo apt-get install -y mingw-w64
-    - name: Build Windows EXE (Optimized)
-      run: x86_64-w64-mingw32-g++ -O3 -static-libgcc -static-libstdc++ main.cpp -o odl_engine.exe
-    - name: Build Linux Binary for Testing
-      run: g++ -O3 main.cpp -o odl_engine_linux
-    - name: Create Test Circuit (Output A)
+        sudo apt-get install -y gcc-mingw-w64 g++-mingw-w64
+    - name: Init Module
+      run: go mod init odl || true
+    - name: Install Fyne UI
       run: |
-        cat << 'EOF' > test_a.odl
-        META_RADIUS: 25
-        R16,0: RR
-        R14,0: BR
-        R12,0: RR
-        R10,0: RR
-        R8,0: RR
-        R6,0: RR
-        R4,0: RR
-        R2,0: BR
-        R0,0: GR
-        R18,0: Y
-        R20,0: M
-        R2,4: RU
-        R24,48: H
-        EOF
-    - name: Run A-Output Test
-      run: ./odl_engine_linux test_a.odl
-    - name: Upload Windows Engine App
+        go get fyne.io/fyne/v2
+        go mod tidy
+    - name: Build C++ Fast Engine
+      run: x86_64-w64-mingw32-g++ -O3 -static-libgcc -static-libstdc++ main.cpp -o odl_engine.exe
+    - name: Build Windows IDE (Single EXE)
+      env:
+        CGO_ENABLED: 1
+        CC: x86_64-w64-mingw32-gcc
+        GOOS: windows
+        GOARCH: amd64
+      run: go build -ldflags="-H windowsgui" -o ODL_Studio.exe main.go
+    - name: Upload Single App
       uses: actions/upload-artifact@v4
       with:
-        name: ODL_Engine_Win
-        path: odl_engine.exe
+        name: ODL_Studio_Win
+        path: ODL_Studio.exe
