@@ -1,4 +1,4 @@
-name: Build ODL Studio Single App
+name: Build ODL Studio single App
 on: [push]
 jobs:
   build:
